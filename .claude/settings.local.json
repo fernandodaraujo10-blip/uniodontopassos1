@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/Public/APPs/02_APPs_FerTaiseFixos/1.1_Dashboard/**)",
+      "Bash(pandoc --track-changes=all \"Auditoria_Marketing_Uniodonto_Passos.docx\" -o auditoria_temp.md)",
+      "Bash(where pandoc *)",
+      "Bash(python -c \"import subprocess; result = subprocess.run\\(['python', 'C:/Users/famil/AppData/Roaming/Claude/local-agent-mode-sessions/skills-plugin/3fae516b-8e7a-41b7-922d-5d0d5e3ce05e/9a92a794-2f44-494d-a726-e0861e374e2e/skills/docx/scripts/office/unpack.py', '--help'], capture_output=True, text=True\\); print\\(result.stdout\\)\")",
+      "Bash(python \"C:/Users/famil/AppData/Roaming/Claude/local-agent-mode-sessions/skills-plugin/3fae516b-8e7a-41b7-922d-5d0d5e3ce05e/9a92a794-2f44-494d-a726-e0861e374e2e/skills/docx/scripts/office/unpack.py\" \"C:/Users/Public/APPs/02_APPs_FerTaiseFixos/1.1_Dashboard/Auditoria_Marketing_Uniodonto_Passos.docx\" \"C:/Users/Public/APPs/02_APPs_FerTaiseFixos/1.1_Dashboard/auditoria_unpacked/\")",
+      "Bash(pip install *)",
+      "Read(//c/Users/famil/AppData/Roaming/Claude/local-agent-mode-sessions/skills-plugin/3fae516b-8e7a-41b7-922d-5d0d5e3ce05e/9a92a794-2f44-494d-a726-e0861e374e2e/skills/docx/**)",
+      "Bash(node -e \"require\\('docx'\\); console.log\\('OK'\\)\")",
+      "Bash(npm install *)",
+      "Bash(node gerar_glossario.js)",
+      "Bash(npm list *)",
+      "Bash(node -e \"require\\('docx'\\)\")"
+    ]
+  }
+}

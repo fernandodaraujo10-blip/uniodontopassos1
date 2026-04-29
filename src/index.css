@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --color-uniodonto-vinho: #C1005B;
+  --color-uniodonto-vinho-claro: #e6006c;
+  --color-uniodonto-vinho-escuro: #8e0043;
+  --color-uniodonto-roxo: #bf9cff;
+  --color-uniodonto-pessego: #ff9fad;
+  --color-uniodonto-ciano: #60ebff;
+  --color-uniodonto-lima: #e1ff7b;
+  --color-uniodonto-goiaba: #ff637e;
+  
+  /* Status Colors */
+  --color-status-novo: #F3E5F5;
+  --color-status-novo-text: #7B1FA2;
+  --color-status-contato: #E3F2FD;
+  --color-status-contato-text: #1976D2;
+  --color-status-qualificado: #E8F5E9;
+  --color-status-qualificado-text: #2E7D32;
+  --color-status-perdido: #FFEBEE;
+  --color-status-perdido-text: #C62828;
+  --color-status-proposta: #FFF3E0;
+  --color-status-proposta-text: #E65100;
+
+  /* Mapeamento Semântico */
+  --color-uniodonto-primary: var(--color-uniodonto-vinho);
+  --color-uniodonto-primary-dark: var(--color-uniodonto-vinho-escuro);
+  --color-uniodonto-secondary: var(--color-uniodonto-roxo);
+  --color-uniodonto-accent: var(--color-uniodonto-ciano);
+  --color-uniodonto-bg: #F8F9FA;
+  --color-uniodonto-surface: #ffffff;
+  --color-uniodonto-neutral: #4a4a4a;
+}
+
+@utility no-scrollbar {
+  ::-webkit-scrollbar {
+    display: none;
+  }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
