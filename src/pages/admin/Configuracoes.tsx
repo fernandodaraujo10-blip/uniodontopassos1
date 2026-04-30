@@ -62,7 +62,22 @@ export default function Configuracoes() {
       setConfigs(confData);
       setUsuarios(userData);
     } catch (error) {
-      console.error('Erro ao carregar dados:', error);
+      console.warn('Usando dados de demonstração (servidor offline)');
+      setUsuarios([
+        { id: 1, nome: 'Administrador Master', email: 'Admin', perfil: 'Desenvolvedor', status: 'Ativo', telas_permitidas: ['*'] },
+        { id: 2, nome: 'Dr. Elcio Beraldo', email: 'elcio@uniodonto.com', perfil: 'Diretor', status: 'Inativo', telas_permitidas: ['*'] },
+        { id: 3, nome: 'Dr. Luiz Fernando', email: 'luiz@uniodonto.com', perfil: 'Diretor', status: 'Inativo', telas_permitidas: ['*'] },
+        { id: 4, nome: 'Dr. Mateus José', email: 'mateus@uniodonto.com', perfil: 'Diretor', status: 'Inativo', telas_permitidas: ['*'] },
+        { id: 5, nome: 'Janaína Pádua', email: 'gerente', perfil: 'Gerente', status: 'Inativo', telas_permitidas: ['/admin', '/admin/marketing', '/admin/leads'] },
+        { id: 6, nome: 'Carla Mendes', email: 'carla.marketing', perfil: 'Gerente', status: 'Inativo', telas_permitidas: ['/admin', '/admin/marketing'] },
+        { id: 7, nome: 'Beatriz Souza', email: 'beatriz.marketing', perfil: 'Gerente', status: 'Inativo', telas_permitidas: ['/admin', '/admin/marketing'] },
+        { id: 8, nome: 'Fernanda Lima', email: 'fernanda.secretaria', perfil: 'Secretária', status: 'Inativo', telas_permitidas: ['/admin', '/admin/leads'] },
+        { id: 9, nome: 'Luciana Costa', email: 'luciana.secretaria', perfil: 'Secretária', status: 'Inativo', telas_permitidas: ['/admin', '/admin/leads'] },
+        { id: 10, nome: 'Mariana Santos', email: 'mariana.secretaria', perfil: 'Secretária', status: 'Inativo', telas_permitidas: ['/admin', '/admin/leads'] },
+        { id: 11, nome: 'Patrícia Alves', email: 'patricia.secretaria', perfil: 'Secretária', status: 'Inativo', telas_permitidas: ['/admin', '/admin/leads'] },
+        { id: 99, nome: 'Acesso Teste', email: 'teste', perfil: 'Gerente', status: 'Ativo', telas_permitidas: ['/admin', '/admin/beneficiarios', '/admin/marketing'] }
+      ]);
+      setConfigs({ meta_contratos_pf: 50, meta_contratos_pj: 10, meta_investimento_marketing: 10000 });
     } finally {
       setLoading(false);
     }

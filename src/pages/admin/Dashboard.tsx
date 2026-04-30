@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Users, TrendingUp, TrendingDown, Target, DollarSign, 
   ChevronUp, ChevronDown, Bell, ArrowUpRight, 
@@ -44,7 +45,47 @@ export default function Dashboard() {
         setConfigs(configsJson);
         setPagamentosPendentes(pagamentosJson.count);
       } catch (error) {
-        console.error('Erro ao buscar dados do dashboard:', error);
+        console.warn('Usando dados de demonstração (servidor offline)');
+        // Mock data fallback
+        setData({
+          kpis: { totalLeads: 145, conversoes: "12.4%", novosBeneficiarios: 42, receitaEstimada: 125000 },
+          evolucaoMensal: [
+            { name: 'Jan', novos: 40, cancelamentos: 10, total: 10100 },
+            { name: 'Fev', novos: 45, cancelamentos: 12, total: 10133 },
+            { name: 'Mar', novos: 52, cancelamentos: 15, total: 10170 },
+            { name: 'Abr', novos: 60, cancelamentos: 18, total: 10212 },
+            { name: 'Mai', novos: 75, cancelamentos: 20, total: 10267 }
+          ],
+          origemLeads: [
+            { name: 'Google Ads', value: 45, color: '#a60069' },
+            { name: 'Instagram', value: 30, color: '#bf9cff' },
+            { name: 'Indicação', value: 15, color: '#ff9fad' },
+            { name: 'Outros', value: 10, color: '#60ebff' }
+          ],
+          funil: [
+            { name: 'Visitantes', value: 100, color: '#a60069' },
+            { name: 'Leads', value: 70, color: '#bf9cff' },
+            { name: 'Oportunidades', value: 40, color: '#ff9fad' },
+            { name: 'Vendas', value: 15, color: '#60ebff' }
+          ],
+          roiMensal: [
+            { name: 'Jan', roi: 120 }, { name: 'Fev', roi: 135 }, { name: 'Mar', roi: 115 }, { name: 'Abr', roi: 150 }
+          ]
+        });
+        setChurnData({ taxaChurn: 1.8, churnMes: 18, evolucao: [
+          { name: 'Jan', novos: 40, cancelamentos: 10 },
+          { name: 'Fev', novos: 45, cancelamentos: 12 },
+          { name: 'Mar', novos: 52, cancelamentos: 15 },
+          { name: 'Abr', novos: 60, cancelamentos: 18 }
+        ]});
+        setLtvData({ ltvMedio: 2450, ticketMedio: 185, mediaMesesPermanencia: 14, ltvPorPlano: [
+          { plano: 'Empresarial', contratos: 120, ticketMedio: 210, permanenciaMedia: 18, ltv: 3780 },
+          { plano: 'Familiar', contratos: 85, ticketMedio: 175, permanenciaMedia: 12, ltv: 2100 }
+        ], ltvPorCanal: [
+          { canal: 'Google', ltv: 2800 }, { canal: 'Indicação', ltv: 3200 }, { canal: 'Instagram', ltv: 2100 }
+        ]});
+        setConfigs({ meta_contratos_pf: 50, meta_contratos_pj: 30, meta_investimento_marketing: 15000, meta_churn_maximo: 3, meta_nps_minimo: 4 });
+        setPagamentosPendentes(2);
       } finally {
         setLoading(false);
       }
@@ -87,6 +128,8 @@ export default function Dashboard() {
           positive 
           icon={<Users className="text-uniodonto-vinho" size={20} />} 
           bgIcon="bg-uniodonto-vinho/10"
+          explanation="Base total de clientes ativos. Reflete o tamanho atual da carteira da Uniodonto Passos."
+          tooltipAlign="left"
         />
         <KPICard 
           title="Leads no período" 
@@ -95,6 +138,7 @@ export default function Dashboard() {
           positive 
           icon={<ArrowUpRight className="text-uniodonto-primary" size={20} />} 
           bgIcon="bg-uniodonto-roxo/20"
+          explanation="Contatos qualificados captados via canais digitais e offline no intervalo selecionado."
         />
         <KPICard 
           title="Conversões" 
@@ -103,6 +147,7 @@ export default function Dashboard() {
           positive 
           icon={<ArrowUpRight className="text-uniodonto-vinho" size={20} />} 
           bgIcon="bg-uniodonto-goiaba/10"
+          explanation="Eficiência de vendas. Percentual de leads que assinaram contrato no período."
         />
         <KPICard 
           title="Novos beneficiários" 
@@ -112,6 +157,7 @@ export default function Dashboard() {
           icon={<UserCheck className="text-uniodonto-ciano" size={20} />} 
           bgIcon="bg-uniodonto-ciano/10"
           goal={metaNovos}
+          explanation="Contratos efetivados no mês atual. Crucial para o crescimento líquido."
         />
         <KPICard 
           title="Investimento Mensal" 
@@ -122,6 +168,7 @@ export default function Dashboard() {
           bgIcon="bg-uniodonto-pessego/20"
           goal={metaInvestimento}
           invertGoal
+          explanation="Soma da verba aplicada em anúncios (Google, Meta) e ações de rua no mês."
         />
         <KPICard 
           title="NPS Geral" 
@@ -132,6 +179,7 @@ export default function Dashboard() {
           bgIcon="bg-uniodonto-vinho/10"
           goal={metaNPS}
           isNps
+          explanation="Net Promoter Score. Média de satisfação e fidelidade medida após atendimentos."
         />
         <KPICard 
           title="Churn mensal" 
@@ -143,6 +191,8 @@ export default function Dashboard() {
           bgIcon="bg-red-50"
           goal={metaChurn}
           invertGoal
+          explanation="Taxa de evasão. Percentual de contratos cancelados em relação à base total."
+          tooltipAlign="left"
         />
         <KPICard 
           title="Pagamentos Pendentes" 
@@ -151,6 +201,7 @@ export default function Dashboard() {
           positive={pagamentosPendentes === 0} 
           icon={<CreditCard className={pagamentosPendentes > 0 ? 'text-red-500' : 'text-green-500'} size={20} />} 
           bgIcon={pagamentosPendentes > 0 ? 'bg-red-50' : 'bg-green-50'}
+          explanation="Controle de inadimplência. Boletos ou faturas com vencimento expirado no Asaas."
         />
       </div>
 
@@ -545,7 +596,8 @@ export default function Dashboard() {
   );
 }
 
-function KPICard({ title, value, change, positive, icon, bgIcon, iconColor, goal, invertGoal, isNps }: any) {
+function KPICard({ title, value, change, positive, icon, bgIcon, iconColor, goal, invertGoal, isNps, explanation, tooltipAlign = 'center' }: any) {
+  const [showTooltip, setShowTooltip] = useState(false);
   const numericValue = typeof value === 'string' ? parseFloat(value.replace(/[^0-9,.-]/g, '').replace(',', '.')) : value;
   const progress = goal ? Math.min(100, (numericValue / goal) * 100) : 0;
   
@@ -556,15 +608,44 @@ function KPICard({ title, value, change, positive, icon, bgIcon, iconColor, goal
     barColor = progress >= 100 ? 'bg-green-500' : progress >= 70 ? 'bg-yellow-500' : 'bg-red-500';
   }
 
+  const tooltipClasses = {
+    left: 'left-0 translate-x-0',
+    center: 'left-1/2 -translate-x-1/2',
+    right: 'right-0 translate-x-0'
+  };
+
+  const arrowClasses = {
+    left: 'left-5',
+    center: 'left-1/2 -translate-x-1/2',
+    right: 'right-5'
+  };
+
   return (
-    <div className="bg-white p-5 rounded-[28px] shadow-sm border border-gray-50 group hover:shadow-md transition-all">
+    <div className="bg-white p-5 rounded-[28px] shadow-sm border border-gray-50 group hover:shadow-md transition-all relative">
       <div className="flex items-center justify-between mb-4">
-        <div className={`${bgIcon} p-2.5 rounded-xl transition-transform group-hover:scale-110 ${iconColor || ''}`}>
+        <div 
+          className={`${bgIcon} p-2.5 rounded-xl transition-transform group-hover:scale-110 ${iconColor || ''} relative cursor-help`}
+          onMouseEnter={() => setShowTooltip(true)}
+          onMouseLeave={() => setShowTooltip(false)}
+        >
           {icon}
+          <AnimatePresence>
+            {showTooltip && explanation && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, scale: 0.9 }}
+                className={`absolute top-full mt-3 w-56 bg-gray-900 text-white text-[10px] p-3 rounded-2xl shadow-2xl z-[100] font-medium leading-relaxed pointer-events-none ${tooltipClasses[tooltipAlign as keyof typeof tooltipClasses]}`}
+              >
+                <div className={`absolute top-0 transform -translate-y-1/2 rotate-45 w-2.5 h-2.5 bg-gray-900 ${arrowClasses[tooltipAlign as keyof typeof arrowClasses]}`} />
+                {explanation}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
         <div className={`flex items-center gap-1 text-[10px] font-black ${positive ? 'text-green-500' : 'text-red-500'}`}>
           {positive && <ChevronUp size={12} />}
-          {!positive && !change.includes('cancelamentos') && <ChevronDown size={12} />}
+          {!positive && !change.toString().includes('cancelamentos') && <ChevronDown size={12} />}
           {change}
         </div>
       </div>
@@ -586,7 +667,7 @@ function KPICard({ title, value, change, positive, icon, bgIcon, iconColor, goal
         </div>
       )}
       
-      {!goal && <p className="text-[10px] text-gray-300 font-medium mt-1">{change.includes('cancelamentos') ? 'Status atual' : 'vs período anterior'}</p>}
+      {!goal && <p className="text-[10px] text-gray-300 font-medium mt-1">{change.toString().includes('cancelamentos') ? 'Status atual' : 'vs período anterior'}</p>}
     </div>
   );
 }

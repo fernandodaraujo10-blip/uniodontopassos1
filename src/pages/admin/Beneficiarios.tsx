@@ -19,8 +19,8 @@ const GROWTH_DATA = [
 ];
 
 const CONTRACT_DATA = [
-  { name: 'PF - Pessoa Física', value: 18750, color: '#60ebff' },
-  { name: 'PJ - Pessoa Jurídica', value: 5810, color: '#bf9cff' },
+  { name: 'PJ - Pessoa Jurídica (95%)', value: 9774, color: '#bf9cff' },
+  { name: 'PF - Pessoa Física (5%)', value: 515, color: '#60ebff' },
 ];
 
 const BENEFICIARIOS_MOCK = [
@@ -172,7 +172,7 @@ export default function Beneficiarios() {
                 </div>
                 <div className="text-right">
                   <p className="text-xs font-black text-gray-700">{item.value.toLocaleString('pt-BR')}</p>
-                  <p className="text-[10px] font-bold text-gray-400">({((item.value/24560)*100).toFixed(1)}%)</p>
+                  <p className="text-[10px] font-bold text-gray-400">({item.name.includes('95%') ? '95%' : '5%'})</p>
                 </div>
               </div>
             ))}

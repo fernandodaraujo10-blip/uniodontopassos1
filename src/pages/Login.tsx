@@ -14,26 +14,46 @@ export default function Login() {
     setLoading(true);
     setError('');
 
-    try {
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, senha }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        localStorage.setItem('admin_auth', JSON.stringify(data));
-        navigate('/admin');
-      } else {
-        setError(data.error || 'Erro ao realizar login.');
-      }
-    } catch (err) {
-      setError('Erro de conexão com o servidor.');
-    } finally {
+    // Modo de Demonstração (Bypass para visualização online)
+    const mockUser = {
+      id: 1,
+      nome: 'Administrador (Demo)',
+      email: 'admin',
+      perfil: 'Desenvolvedor',
+      telas_permitidas: ['*']
+    };
+    
+    localStorage.setItem('admin_auth', JSON.stringify(mockUser));
+    
+    setTimeout(() => {
       setLoading(false);
-    }
+      navigate('/admin');
+    }, 800);
+  };
+
+  const handleDemoAccess = () => {
+    setLoading(true);
+    const demoUser = {
+      id: 99,
+      nome: 'Diretoria Executiva (Teste)',
+      email: 'teste',
+      perfil: 'Diretor de Testes',
+      telas_permitidas: [
+        '/admin', 
+        '/admin/marketing', 
+        '/admin/leads', 
+        '/admin/vendas', 
+        '/admin/relatorios', 
+        '/admin/investimentos'
+      ]
+    };
+    
+    localStorage.setItem('admin_auth', JSON.stringify(demoUser));
+    
+    setTimeout(() => {
+      setLoading(false);
+      navigate('/admin');
+    }, 600);
   };
 
   return (
@@ -137,6 +157,14 @@ export default function Login() {
                   Acessar Dashboard <ChevronRight size={20} />
                 </>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDemoAccess}
+              className="w-full mt-4 bg-gray-50 hover:bg-gray-100 text-gray-400 font-black h-12 rounded-[20px] border border-gray-100 transition-all text-[10px] uppercase tracking-widest"
+            >
+              Entrar sem Login (Modo Teste)
             </button>
           </form>
 

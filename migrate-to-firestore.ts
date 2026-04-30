@@ -1,4 +1,4 @@
-import { initializeApp, cert } from 'firebase-admin/app';
+import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import Database from 'better-sqlite3';
 
@@ -13,101 +13,56 @@ const dbSqlite = new Database('../core.db');
 async function migrate() {
   console.log('🚀 Iniciando migração para Firestore...');
 
-  // 1. Usuários
-  console.log('👥 Migrando Usuários...');
-  const usuarios = dbSqlite.prepare('SELECT * FROM usuarios').all() as any[];
-  for (const user of usuarios) {
-    // Tratamento de telas_permitidas (JSON no SQLite)
-    let telas = [];
+  const collections = [
+    { table: 'usuarios', collection: 'usuarios', id: 'id' },
+    { table: 'leads', collection: 'leads', id: 'id' },
+    { table: 'contratos', collection: 'contratos', id: 'id' },
+    { table: 'cancelamentos', collection: 'cancelamentos', id: 'id' },
+    { table: 'nucleos', collection: 'nucleos', id: 'id' },
+    { table: 'configuracoes', collection: 'configuracoes', id: 'chave' }
+  ];
+
+  for (const item of collections) {
+    console.log(`📦 Migrando ${item.table}...`);
     try {
-      telas = JSON.parse(user.telas_permitidas || '[]');
-    } catch (e) {
-      telas = [];
+      const data = dbSqlite.prepare(`SELECT * FROM ${item.table}`).all() as any[];
+      console.log(`Found ${data.length} records in ${item.table}`);
+      
+      for (const row of data) {
+        const docId = String(row[item.id]);
+        const cleanedRow = { ...row };
+        
+        // Transformações específicas
+        if (item.table === 'usuarios') {
+          try {
+             cleanedRow.telas_permitidas = JSON.parse(row.telas_permitidas || '[]');
+          } catch(e) { cleanedRow.telas_permitidas = []; }
+        }
+        
+        // Converter campos de data para Timestamp
+        for (const key in cleanedRow) {
+          if (key.includes('data') || key.includes('created_at')) {
+            if (cleanedRow[key]) {
+              cleanedRow[key] = Timestamp.fromDate(new Date(cleanedRow[key]));
+            }
+          }
+          // Converter números
+          if (['valor_estimado', 'valor_mensal', 'permanencia_meses', 'valor_perdido', 'investimento'].includes(key)) {
+            cleanedRow[key] = Number(cleanedRow[key]) || 0;
+          }
+          if (key === 'ativo') cleanedRow[key] = Number(cleanedRow[key]);
+        }
+
+        await dbFirestore.collection(item.collection).doc(docId).set(cleanedRow);
+      }
+      console.log(`✅ ${item.table} migrado.`);
+    } catch (err) {
+      console.error(`❌ Erro em ${item.table}:`, err);
     }
-    
-    await dbFirestore.collection('usuarios').doc(String(user.id)).set({
-      nome: user.nome,
-      email: user.email,
-      senha: user.senha,
-      perfil: user.perfil,
-      status: user.status || 'Ativo',
-      telas_permitidas: telas,
-      avatar_url: user.avatar_url || '',
-      created_at: Timestamp.fromDate(new Date(user.created_at))
-    });
   }
 
-  // 2. Leads
-  console.log('📈 Migrando Leads...');
-  const leads = dbSqlite.prepare('SELECT * FROM leads').all() as any[];
-  for (const lead of leads) {
-    await dbFirestore.collection('leads').doc(String(lead.id)).set({
-      nome: lead.nome,
-      email: lead.email || '',
-      telefone: lead.telefone || '',
-      cidade: lead.cidade || 'Passos',
-      status: lead.status || 'Novo',
-      origem: lead.origem || 'Site',
-      valor_estimado: Number(lead.valor_estimado) || 0,
-      created_at: Timestamp.fromDate(new Date(lead.created_at))
-    });
-  }
-
-  // 3. Contratos
-  console.log('📑 Migrando Contratos...');
-  const contratos = dbSqlite.prepare('SELECT * FROM contratos').all() as any[];
-  for (const c of contratos) {
-    await dbFirestore.collection('contratos').doc(String(c.id)).set({
-      lead_id: c.lead_id,
-      plano: c.plano || 'Essencial',
-      valor_mensal: Number(c.valor_mensal) || 0,
-      data_inicio: Timestamp.fromDate(new Date(c.data_inicio)),
-      status: c.status || 'Ativo',
-      ativo: c.ativo !== undefined ? Number(c.ativo) : 1,
-      data_cancelamento: c.data_cancelamento ? Timestamp.fromDate(new Date(c.data_cancelamento)) : null
-    });
-  }
-
-  // 4. Cancelamentos (Churn)
-  console.log('📉 Migrando Cancelamentos...');
-  const cancelamentos = dbSqlite.prepare('SELECT * FROM cancelamentos').all() as any[];
-  for (const can of cancelamentos) {
-    await dbFirestore.collection('cancelamentos').doc(String(can.id)).set({
-      contrato_id: can.contrato_id,
-      motivo: can.motivo || 'Outros',
-      data_cancelamento: Timestamp.fromDate(new Date(can.data_cancelamento)),
-      permanencia_meses: Number(can.permanencia_meses) || 0,
-      valor_perdido: Number(can.valor_perdido) || 0
-    });
-  }
-
-  // 5. Núcleos
-  console.log('📍 Migrando Núcleos...');
-  const nucleos = dbSqlite.prepare('SELECT * FROM nucleos').all() as any[];
-  for (const n of nucleos) {
-    await dbFirestore.collection('nucleos').doc(String(n.id)).set({
-      nome: n.nome,
-      status: n.status || 'Planejamento',
-      investimento: Number(n.investimento) || 0,
-      responsavel: n.responsavel || '',
-      canais: n.canais || ''
-    });
-  }
-
-  // 6. Configurações
-  console.log('⚙️ Migrando Configurações...');
-  const configs = dbSqlite.prepare('SELECT * FROM configuracoes').all() as any[];
-  for (const conf of configs) {
-    await dbFirestore.collection('configuracoes').doc(conf.chave).set({
-      valor: conf.valor
-    });
-  }
-
-  console.log('✅ Migração concluída com sucesso!');
+  console.log('🏁 Processo finalizado.');
   process.exit(0);
 }
 
-migrate().catch(err => {
-  console.error('❌ Erro na migração:', err);
-  process.exit(1);
-});
+migrate();

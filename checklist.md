@@ -121,6 +121,8 @@ Este documento resume as implementações realizadas para elevar o Dashboard ao 
 ## 🚀 Inicialização do Ambiente
 - [x] **Instalação**: Dependências instaladas com sucesso via `npm install`.
 - [x] **Execução**: Servidor de desenvolvimento iniciado em `http://localhost:4101`.
+- [x] **Gestão de Versão**: Repositório GitHub inicializado e código sincronizado com `uniodontopassos1`.
+- [x] **Reinicialização (30/04/2026)**: Ambiente iniciado localmente para desenvolvimento.
 
 ## 💎 Refinamentos de UI/UX & Dados Reais (Abril/2026)
 - [x] **Clareamento da Sidebar**: Ajuste da cor de fundo para um vinho mais vibrante (`#8E0046`).

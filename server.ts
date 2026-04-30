@@ -170,6 +170,13 @@ db.exec(`
     avatar_url TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS marketing_manual_overrides (
+    canal TEXT PRIMARY KEY,
+    leads_override INTEGER,
+    vendas_override INTEGER,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 // Migração segura para avatar_url se não existir
@@ -233,59 +240,74 @@ try {
   console.warn('Aviso ao popular dentistas:', e.message);
 }
 
-// SIMULAÇÃO: Investimentos de Marketing (Total R$ 10.000,00)
+// SIMULAÇÃO: Investimentos de Marketing (Valores Reais Janaína Pádua - Abril/2026)
 try {
-  const invTotal = db.prepare('SELECT SUM(valor_investido) as t FROM investimentos_marketing').get() as { t: number };
-  if (!invTotal.t || invTotal.t < 10000) {
+  const hasRD = db.prepare('SELECT COUNT(*) as c FROM investimentos_marketing WHERE canal = ?').get('RD Conversas') as { c: number };
+  if (hasRD.c === 0) {
     db.prepare("DELETE FROM investimentos_marketing").run();
     db.prepare("DELETE FROM ads_investments").run();
 
     const insertInv = db.prepare('INSERT INTO investimentos_marketing (data, canal, campanha, valor_investido, descricao) VALUES (?, ?, ?, ?, ?)');
-    const channels = ['Meta Ads', 'Google Ads', 'Instagram', 'Rádio'];
-    const amounts = [4000, 3000, 2000, 1000];
-    const today = new Date();
+    const today = new Date().toISOString().split('T')[0];
 
-    for (let i = 0; i < channels.length; i++) {
-      const date = new Date(today);
-      date.setDate(date.getDate() - (i * 2));
-      insertInv.run(date.toISOString().split('T')[0], channels[i], `Campanha ${channels[i]} 2024`, amounts[i], `Simulação de investimento em ${channels[i]}`);
-    }
+    // Dados Reais RD Station
+    insertInv.run(today, 'RD Conversas', 'Sincronização RD', 2087.28, 'Atendimento e Conversas');
+    insertInv.run(today, 'RD Marketing', 'Sincronização RD', 1121.00, 'Automação de Marketing');
+    insertInv.run(today, 'RD CRM', 'Sincronização RD', 786.00, 'Gestão de Leads CRM');
 
-    // Sincronizar ads_investments para dashboards de ROI
+    // Dados Reais Outros Canais
+    insertInv.run(today, 'Meta Ads', 'Campanha Facebook/Instagram', 1557.22, 'Tráfego Pago Meta');
+    insertInv.run(today, 'Google Ads', 'Campanha Search/Display', 911.72, 'Tráfego Pago Google');
+    insertInv.run(today, 'Rádio', 'Mídia Offline', 2430.50, 'Inserções Rádio Regional');
+    insertInv.run(today, 'Painel LED', 'Mídia Offline - Paraíso', 400.00, 'Publicidade Urbana SS Paraíso');
+
+    // Sincronizar ads_investments para dashboards de ROI (simplificado)
     const insertAd = db.prepare('INSERT INTO ads_investments (platform, amount, created_at) VALUES (?, ?, ?)');
-    insertAd.run('meta', 4000, new Date().toISOString());
-    insertAd.run('google', 5000, new Date().toISOString()); // Total 10k investimento total
-    insertAd.run('radio', 1000, new Date().toISOString());
+    insertAd.run('meta', 1557.22, new Date().toISOString());
+    insertAd.run('google', 911.72, new Date().toISOString());
+    insertAd.run('offline', 2830.50, new Date().toISOString());
   }
 } catch (e: any) {
-  console.warn("Erro ao popular investimentos:", e.message);
+  console.warn("Erro ao popular investimentos reais:", e.message);
 }
 
-// SIMULAÇÃO: Leads e Contratos
+// SIMULAÇÃO: Leads e Contratos (Volumetria para Marketing)
 try {
   const hasSilva = db.prepare("SELECT COUNT(*) as c FROM leads WHERE name = 'João Silva'").get() as { c: number };
   if (hasSilva.c === 0) {
-    // Adicionar leads extras de simulação SEM apagar os existentes (opcional, mas o user quer ver os leads novos)
     const insertLead = db.prepare(`INSERT INTO leads (name, email, phone, plan_interest, source, status, status_lead, data_lead, regiao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-    const leads = [
-      { name: 'João Silva', email: 'joao@email.com', phone: '35999991111', plan: 'Individual Plus', source: 'Instagram', status: 'convertido', status_lead: 'Convertido', regiao: 'Passos' },
-      { name: 'Maria Oliveira', email: 'maria@email.com', phone: '35999992222', plan: 'Adesão Mais', source: 'Google Ads', status: 'qualificado', status_lead: 'Qualificado', regiao: 'Itaú de Minas' },
-      { name: 'Pedro Santos', email: 'pedro@email.com', phone: '35999993333', plan: 'Individual Plus', source: 'Meta Ads', status: 'novo', status_lead: 'Novo', regiao: 'Passos' },
-      { name: 'Ana Costa', email: 'ana@email.com', phone: '35999994444', plan: 'Individual Plus', source: 'Instagram', status: 'convertido', status_lead: 'Convertido', regiao: 'S.S. Paraíso' },
-      { name: 'Ricardo Pereira', email: 'ricardo@email.com', phone: '35999995555', plan: 'Individual Plus', source: 'Rádio', status: 'novo', status_lead: 'Novo', regiao: 'Passos' },
-    ];
-
     const insertContrato = db.prepare(`INSERT INTO contratos (cliente, email, telefone, plano, valor_plano, data_venda, origem_lead, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    
+    const today = new Date().toISOString().split('T')[0];
+    
+    // Simular volume para cada canal
+    const canais = ['RD Conversas', 'RD Marketing', 'RD CRM', 'Meta Ads', 'Google Ads', 'Rádio', 'Painel LED'];
+    const volumes = {
+      'RD Conversas': { leads: 45, vendas: 8 },
+      'RD Marketing': { leads: 32, vendas: 5 },
+      'RD CRM': { leads: 12, vendas: 2 },
+      'Meta Ads': { leads: 156, vendas: 18 },
+      'Google Ads': { leads: 84, vendas: 12 },
+      'Rádio': { leads: 15, vendas: 3 },
+      'Painel LED': { leads: 8, vendas: 1 }
+    };
 
-    leads.forEach(l => {
-      const info = insertLead.run(l.name, l.email, l.phone, l.plan, l.source, l.status, l.status_lead, new Date().toISOString().split('T')[0], l.regiao);
-      if (l.status === 'convertido') {
-        insertContrato.run(l.name, l.email, l.phone, l.plan, 49.90, new Date().toISOString().split('T')[0], l.source, 'Ativo');
+    canais.forEach(c => {
+      const vol = (volumes as any)[c];
+      for(let i=0; i<vol.leads; i++) {
+        insertLead.run(`Lead ${c} ${i}`, `lead${i}@email.com`, '35999990000', 'Individual Plus', c, 'novo', 'Novo', today, 'Passos');
+      }
+      for(let i=0; i<vol.vendas; i++) {
+        insertContrato.run(`Cliente ${c} ${i}`, `cli${i}@email.com`, '35999990000', 'Individual Plus', 49.90, today, c, 'Ativo');
       }
     });
+
+    // Lead de teste original
+    insertLead.run('João Silva', 'joao@email.com', '35999991111', 'Individual Plus', 'Instagram', 'convertido', 'Convertido', today, 'Passos');
+    insertContrato.run('João Silva', 'joao@email.com', '35999991111', 'Individual Plus', 49.90, today, 'Instagram', 'Ativo');
   }
 } catch (e: any) {
-  console.warn("Erro ao popular leads/contratos:", e.message);
+  console.warn("Erro ao popular leads/contratos de marketing:", e.message);
 }
 
 // Adicionando coluna regiao se não existir
@@ -340,28 +362,38 @@ try {
 
 // Popular usuários padrão para teste
 try {
-  const insertUser = db.prepare('INSERT OR IGNORE INTO usuarios (nome, email, senha, perfil, telas_permitidas) VALUES (?, ?, ?, ?, ?)');
+  const insertUser = db.prepare('INSERT OR IGNORE INTO usuarios (nome, email, senha, perfil, status, telas_permitidas) VALUES (?, ?, ?, ?, ?, ?)');
   
   // Admin Master - Acesso Total (Sempre garantir que existe)
-  insertUser.run('Administrador Master', 'Admin', '1234', 'Diretor', JSON.stringify(['*']));
+  insertUser.run('Administrador Master', 'Admin', '1234', 'Diretor', 'Ativo', JSON.stringify(['*']));
 
-  const userCount = (db.prepare('SELECT COUNT(*) as count FROM usuarios').get() as any).count;
-  if (userCount <= 1) { // Só o Admin está lá ou nenhum
-    
-    // Admin Master - Acesso Total
-    insertUser.run('Administrador Master', 'Admin', '1234', 'Diretor', JSON.stringify(['*']));
-    
-    // Diretores - Acesso Total
-    insertUser.run('Dr. Elcio Beraldo', 'elcio@uniodonto.com', '123456', 'Diretor', JSON.stringify(['/admin', '/admin/marketing', '/admin/leads', '/admin/vendas', '/admin/indicacoes', '/admin/beneficiarios', '/admin/nucleos', '/admin/relatorios', '/admin/investimentos', '/admin/alertas', '/admin/envio-dados', '/admin/cancelamentos', '/admin/nps', '/admin/conselho', '/admin/configuracoes']));
-    insertUser.run('Dr. Luiz Fernando', 'luiz@uniodonto.com', '123456', 'Diretor', JSON.stringify(['/admin', '/admin/marketing', '/admin/leads', '/admin/vendas', '/admin/indicacoes', '/admin/beneficiarios', '/admin/nucleos', '/admin/relatorios', '/admin/investimentos', '/admin/alertas', '/admin/envio-dados', '/admin/cancelamentos', '/admin/nps', '/admin/conselho', '/admin/configuracoes']));
-    insertUser.run('Dr. Mateus José', 'mateus@uniodonto.com', '123456', 'Diretor', JSON.stringify(['/admin', '/admin/marketing', '/admin/leads', '/admin/vendas', '/admin/indicacoes', '/admin/beneficiarios', '/admin/nucleos', '/admin/relatorios', '/admin/investimentos', '/admin/alertas', '/admin/envio-dados', '/admin/cancelamentos', '/admin/nps', '/admin/conselho', '/admin/configuracoes']));
-    
-    // Gerente - Operacional Estratégico
-    insertUser.run('Janaína Pádua', 'gerente', '1234', 'Gerente', JSON.stringify(['/admin', '/admin/marketing', '/admin/leads', '/admin/vendas', '/admin/indicacoes', '/admin/beneficiarios', '/admin/nucleos', '/admin/relatorios', '/admin/alertas', '/admin/cancelamentos', '/admin/nps']));
-    
-    // Desenvolvedor - Técnico
-    insertUser.run('Dev Antigravity', 'dev@uniodonto.com', '123456', 'Desenvolvedor', JSON.stringify(['/admin', '/admin/relatorios', '/admin/envio-dados', '/admin/configuracoes']));
-  }
+    // Admin Master - Ativo para manutenção
+    insertUser.run('Administrador Master', 'Desenvolvedor', '1234', 'Desenvolvedor', 'Ativo', JSON.stringify(['*']));
+
+    const userCount = (db.prepare('SELECT COUNT(*) as count FROM usuarios').get() as any).count;
+    if (userCount <= 1) { 
+      // DIRETORIA (Inativos)
+      insertUser.run('Dr. Elcio Beraldo', 'elcio@uniodonto.com', '1234', 'Diretor', 'Inativo', JSON.stringify(['*']));
+      insertUser.run('Dr. Luiz Fernando', 'luiz@uniodonto.com', '1234', 'Diretor', 'Inativo', JSON.stringify(['*']));
+      insertUser.run('Dr. Mateus José', 'mateus@uniodonto.com', '1234', 'Diretor', 'Inativo', JSON.stringify(['*']));
+      
+      // GERÊNCIA (Inativo)
+      insertUser.run('Janaína Pádua', 'gerente', '1234', 'Gerente', 'Inativo', JSON.stringify(['/admin', '/admin/marketing', '/admin/leads', '/admin/vendas', '/admin/indicacoes', '/admin/beneficiarios', '/admin/nucleos', '/admin/relatorios', '/admin/alertas', '/admin/cancelamentos', '/admin/nps']));
+      
+      // MARKETING (Inativos)
+      insertUser.run('Carla Mendes', 'carla.marketing', '1234', 'Gerente', 'Inativo', JSON.stringify(['/admin', '/admin/marketing', '/admin/leads', '/admin/relatorios']));
+      insertUser.run('Beatriz Souza', 'beatriz.marketing', '1234', 'Gerente', 'Inativo', JSON.stringify(['/admin', '/admin/marketing', '/admin/leads', '/admin/relatorios']));
+
+      // SECRETÁRIAS / ATENDENTES (Inativos)
+      const telasSecretaria = JSON.stringify(['/admin', '/admin/leads', '/admin/vendas', '/admin/beneficiarios', '/admin/indicacoes']);
+      insertUser.run('Fernanda Lima', 'fernanda.secretaria', '1234', 'Secretária', 'Inativo', telasSecretaria);
+      insertUser.run('Luciana Costa', 'luciana.secretaria', '1234', 'Secretária', 'Inativo', telasSecretaria);
+      insertUser.run('Mariana Santos', 'mariana.secretaria', '1234', 'Secretária', 'Inativo', telasSecretaria);
+      insertUser.run('Patrícia Alves', 'patricia.secretaria', '1234', 'Secretária', 'Inativo', telasSecretaria);
+      
+      // Usuário Teste - Ativo para Homologação
+      insertUser.run('Acesso Teste', 'teste', '1234', 'Gerente', 'Ativo', JSON.stringify(['/admin', '/admin/beneficiarios', '/admin/marketing']));
+    }
 } catch (e: any) {
   console.warn("Erro ao popular usuários:", e.message);
 }
@@ -872,7 +904,7 @@ async function startServer() {
       
       for (let i = 5; i >= 0; i--) {
         const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
-        const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2y' }).replace('.', '');
+        const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }).replace('.', '');
         const yearMonth = d.toISOString().slice(0, 7); // YYYY-MM
         
         const novos = (db.prepare("SELECT COUNT(*) as count FROM contratos WHERE data_venda LIKE ?").get(`${yearMonth}%`) as any).count;
@@ -2138,11 +2170,12 @@ async function startServer() {
       const eDate = endDate ? String(endDate) : new Date().toISOString().split('T')[0];
 
       const CANAL_CORES: Record<string, string> = {
-        'Google Ads': '#60ebff',
-        'Meta Ads': '#a60069',
-        'Instagram': '#bf9cff',
-        'Facebook': '#ff9fad',
-        'Rádio': '#ff637e',
+        'RD Conversas': '#A594FF',
+        'RD Marketing': '#7B61FF',
+        'RD CRM': '#563ACC',
+        'Meta Ads': '#0081FB',
+        'Google Ads': '#4285F4',
+        'Rádio': '#f97316',
         'Jornal': '#ffb86c',
         'Painel LED': '#e1ff7b',
         'Indicação': '#34d399',
@@ -2209,6 +2242,11 @@ async function startServer() {
           WHERE origem_lead = ? AND data_venda BETWEEN ? AND ?
         `).get(canal, sDate, eDate) as any).c || 0;
 
+        // APLICAR OVERRIDES MANUAIS SE EXISTIREM
+        const overrides = db.prepare('SELECT leads_override, vendas_override FROM marketing_manual_overrides WHERE canal = ?').get(canal) as any;
+        const finalLeads = overrides?.leads_override || leads;
+        const finalSales = overrides?.vendas_override || sales;
+
         const color = CANAL_CORES[canal] || CANAL_CORES['Outros'];
 
         // Pie Data
@@ -2242,10 +2280,10 @@ async function startServer() {
           detalheCanal.push({
             channel: canal,
             invest: `R$ ${invest.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-            leads,
-            sales,
-            cac: sales > 0 ? `R$ ${(invest / sales).toFixed(2)}` : '-',
-            roi: roiFormatted,
+            leads: finalLeads,
+            sales: finalSales,
+            cac: finalSales > 0 ? `R$ ${(invest / finalSales).toFixed(2)}` : '-',
+            roi: invest > 0 ? `${((finalSales * 600 - invest) / invest).toFixed(2)}x` : (finalSales > 0 ? '10x+' : '0x'),
             status,
             statusColor
           });
@@ -2262,6 +2300,36 @@ async function startServer() {
     } catch (e) {
       console.error(e);
       res.status(500).json({ error: 'Falha ao gerar relatório' });
+    }
+  });
+
+  app.post('/api/admin/marketing-stats/update', (req, res) => {
+    try {
+      const updates = req.body; // Array de { canal, investimento, leads, vendas }
+      if (!Array.isArray(updates)) return res.status(400).json({ error: 'Formato inválido' });
+
+      const today = new Date().toISOString().split('T')[0];
+      
+      const transaction = db.transaction((data) => {
+        for (const item of data) {
+          // 1. Atualizar ou Inserir Investimento
+          const existing = db.prepare('SELECT id FROM investimentos_marketing WHERE canal = ? AND data = ?').get(item.canal, today) as any;
+          if (existing) {
+            db.prepare('UPDATE investimentos_marketing SET valor_investido = ? WHERE id = ?').run(item.investimento, existing.id);
+          } else {
+            db.prepare('INSERT INTO investimentos_marketing (canal, valor_investido, data, campanha) VALUES (?, ?, ?, ?)').run(item.canal, item.investimento, today, 'Ajuste Manual');
+          }
+
+          // 2. Salvar Overrides de Leads e Vendas
+          db.prepare('INSERT OR REPLACE INTO marketing_manual_overrides (canal, leads_override, vendas_override) VALUES (?, ?, ?)').run(item.canal, item.leads, item.vendas);
+        }
+      });
+
+      transaction(updates);
+      res.json({ success: true });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: 'Erro ao salvar ajustes de marketing' });
     }
   });
 
